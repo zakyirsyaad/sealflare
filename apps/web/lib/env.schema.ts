@@ -18,7 +18,9 @@ const serverSchema = z.object({
   INTERNAL_URL: httpUrl,
   INTERNAL_KEY: required,
   RPC_URLS: required.transform(value => value.split(',').map(url => url.trim())).pipe(z.array(httpUrl).min(1)),
-  BSCSCAN_KEY: required,
+  // Optional: the free Etherscan plan no longer covers BSC (docs/service-accounts.md). Without it
+  // the explorer never answers, so source status is unknown and never counts as verified.
+  BSCSCAN_KEY: z.preprocess(value => (typeof value === 'string' && value.trim() === '' ? undefined : value), required.optional()),
   GITHUB_TOKEN: required,
   PINATA_JWT: required,
   SCANNER: z.enum(['mock', 'real']),

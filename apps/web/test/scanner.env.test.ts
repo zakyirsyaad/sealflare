@@ -67,6 +67,19 @@ describe('choosing the scanner', () => {
     expect(() => realEnvironment()).toThrow('GITHUB_TOKEN')
   })
 
+  test('SCANNER=real without BSCSCAN_KEY builds an explorer that never answers, so source status is unknown', async () => {
+    delete process.env.BSCSCAN_KEY
+    process.env.SCANNER = 'real'
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const getScanEnvironment = await load()
+    const { explorer } = getScanEnvironment()
+    // null is "the explorer did not answer" (shared/schemas/scanner.ts), which the scanner turns
+    // into a failed source check, never into a verified or an unverified source.
+    await expect(explorer.getSource(ADDRESS)).resolves.toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  }, TIMEOUT)
+
   test('a failed attempt is not cached: fixing the variable fixes the next call', async () => {
     delete process.env.SCANNER
     const getScanEnvironment = await load()
