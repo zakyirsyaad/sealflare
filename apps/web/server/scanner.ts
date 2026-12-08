@@ -47,12 +47,15 @@ function mockEnvironment(now: () => Date): ScanEnvironment {
   }
 }
 
+/** Stands in when there is no explorer key: null means "did not answer", never "not verified". */
+const silentExplorer: ExplorerAdapter = { getSource: async () => null }
+
 function realEnvironment(now: () => Date): ScanEnvironment {
   const env = parseServerEnv(process.env)
   return {
     scanner: createScanner(),
     rpc: createRpcAdapter(env.RPC_URLS),
-    explorer: createExplorerAdapter({ apiKey: env.BSCSCAN_KEY }),
+    explorer: env.BSCSCAN_KEY ? createExplorerAdapter({ apiKey: env.BSCSCAN_KEY }) : silentExplorer,
     repo: createGitHubFetcher({ token: env.GITHUB_TOKEN }),
     now,
   }

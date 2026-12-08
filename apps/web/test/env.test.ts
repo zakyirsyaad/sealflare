@@ -1,8 +1,18 @@
 import { expect, test, vi } from 'vitest'
 import { parsePinataEnv, parsePublicEnv, parseServerEnv } from '../lib/env.schema'
 const server = { INTERNAL_URL: 'https://internal.example.com', INTERNAL_KEY: 'test-only-key', RPC_URLS: 'https://rpc.example.com,http://127.0.0.1:8545', BSCSCAN_KEY: 'test', GITHUB_TOKEN: 'test', PINATA_JWT: 'test', SCANNER: 'mock' }
-test('every missing server variable fails naming the variable', () => {
-  for (const name of Object.keys(server)) expect(() => parseServerEnv({ ...server, [name]: undefined })).toThrow(name)
+test('every missing required server variable fails naming the variable', () => {
+  for (const name of Object.keys(server).filter(name => name !== 'BSCSCAN_KEY')) {
+    expect(() => parseServerEnv({ ...server, [name]: undefined })).toThrow(name)
+  }
+})
+test('BSCSCAN_KEY is optional: missing or empty means the scanner runs without an explorer key', () => {
+  // The free Etherscan plan no longer covers BSC, so production runs without a key (founder
+  // decision, docs/service-accounts.md). Source status is then unknown, never "unverified".
+  expect(parseServerEnv({ ...server, BSCSCAN_KEY: undefined }).BSCSCAN_KEY).toBeUndefined()
+  expect(parseServerEnv({ ...server, BSCSCAN_KEY: '' }).BSCSCAN_KEY).toBeUndefined()
+  expect(parseServerEnv({ ...server, BSCSCAN_KEY: '  ' }).BSCSCAN_KEY).toBeUndefined()
+  expect(parseServerEnv(server).BSCSCAN_KEY).toBe('test')
 })
 test('parses only explicit public fields and exact boolean values', () => {
   expect(parsePublicEnv({ ...server, NEXT_PUBLIC_CHAIN_ID: '56', NEXT_PUBLIC_MODULES_LIVE: 'false' })).toEqual({ NEXT_PUBLIC_CHAIN_ID: 56, NEXT_PUBLIC_MODULES_LIVE: false, NEXT_PUBLIC_E2E: false })
